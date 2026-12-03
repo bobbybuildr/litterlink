@@ -46,7 +46,8 @@ src/
 │   └── layout.tsx        # Root layout
 ├── components/
 │   ├── events/           # EventCard, EventsFilter, JoinButton, ShareUrl
-│   ├── layout/           # Navbar, Footer, NavLinks, SignOutButton
+│   ├── home/             # HomeHero, UpcomingEvents, CommunityImpact, LatestCompletedEvents, FeaturedGroup
+│   ├── layout/           # Navbar, NavbarShell, Footer, NavLinks, SignOutButton
 │   └── map/              # EventsMap (Leaflet, client-only)
 ├── lib/
 │   ├── events.ts         # Typed data-fetching helpers

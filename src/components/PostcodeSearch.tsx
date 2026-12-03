@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Loader2, LocateFixed, Search } from "lucide-react";
+import { ArrowRight, Loader2, LocateFixed, MapPin } from "lucide-react";
 import {
   GEOLOCATION_UNSUPPORTED_MESSAGE,
   geolocationErrorMessage,
@@ -60,43 +60,50 @@ export function PostcodeSearch({ className }: PostcodeSearchProps) {
     }
   }
 
+  // The layout follows this component's own width (container queries), not the viewport: in the homepage hero the
+  // column is narrow on tablets and wide on desktops, so the viewport alone can't tell us how much room there is.
   return (
-    <div className={cn("w-full max-w-md", className)}>
+    <div className={cn("@container w-full max-w-xl", className)}>
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-0 sm:flex-row"
+        className="flex flex-col gap-3 @md:flex-row @md:items-center @md:gap-2 @md:rounded-full @md:bg-white @md:p-1.5 @md:shadow-md @md:ring-1 @md:ring-forest/10 @md:has-[input:focus]:ring-2 @md:has-[input:focus]:ring-forest/40"
       >
-        <div className="relative flex-1">
+        <div className="relative flex min-w-0 flex-1 items-center rounded-full bg-white shadow-md ring-1 ring-forest/10 has-[input:focus]:ring-2 has-[input:focus]:ring-forest/40 @md:shadow-none @md:ring-0 @md:has-[input:focus]:ring-0">
+          <MapPin
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 h-5 w-5 text-forest"
+          />
           <input
             type="text"
             name="postcode"
             value={postcode}
             onChange={(e) => setPostcode(e.target.value)}
-            placeholder="Enter postcode…"
+            placeholder="Enter your postcode…"
+            aria-label="Postcode"
             autoComplete="postal-code"
-            className="w-full rounded-t-xl border border-gray-300 bg-white px-4 py-3 pr-34 text-base text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 sm:rounded-l-xl sm:rounded-tr-none"
+            className="w-full min-w-0 rounded-full bg-transparent py-3 pl-11 pr-32 text-base text-gray-900 placeholder:text-gray-500 focus:outline-none @md:pr-14"
           />
           <button
             type="button"
             onClick={handleUseMyLocation}
             disabled={isLocating}
-            className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="absolute right-1.5 top-1/2 inline-flex h-9 -translate-y-1/2 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 @md:w-9 @md:justify-center @md:px-0"
             title="Use my current location"
           >
             {isLocating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             ) : (
-              <LocateFixed className="h-3.5 w-3.5" />
+              <LocateFixed aria-hidden="true" className="h-4 w-4" />
             )}
-            {isLocating ? "Locating..." : "Use location"}
+            <span className="@md:sr-only">{isLocating ? "Locating..." : "Use location"}</span>
           </button>
         </div>
         <button
           type="submit"
-          className="flex items-center justify-center gap-2 rounded-b-xl bg-brand px-5 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark sm:rounded-r-xl sm:rounded-bl-none"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-forest/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
-          <Search className="h-4 w-4 shrink-0" />
           Find events
+          <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
         </button>
       </form>
       {locationError && (

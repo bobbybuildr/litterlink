@@ -39,11 +39,11 @@ import {
 /** Tailwind classes sit here as full strings so Tailwind's source scan picks them up. */
 export const EVENT_ICON_CATEGORIES = {
   nature: { label: "Parks and nature", tileClassName: "bg-emerald-50 text-emerald-600" },
-  coastal: { label: "Coastal and waterways", tileClassName: "bg-sky-50 text-sky-600" },
-  community: { label: "Community", tileClassName: "bg-rose-50 text-rose-500" },
-  schools: { label: "Schools and organisations", tileClassName: "bg-violet-50 text-violet-600" },
+  community: { label: "Community", tileClassName: "bg-green-100 text-green-700" },
+  coastal: { label: "Coastal and waterways", tileClassName: "bg-teal-50 text-teal-600" },
+  schools: { label: "Schools and organisations", tileClassName: "bg-green-100 text-green-800" },
   environment: { label: "Environment", tileClassName: "bg-lime-50 text-lime-700" },
-  other: { label: "Other", tileClassName: "bg-slate-100 text-slate-600" },
+  other: { label: "Other", tileClassName: "bg-teal-100 text-teal-800" },
 } as const;
 
 export type EventIconCategory = keyof typeof EVENT_ICON_CATEGORIES;

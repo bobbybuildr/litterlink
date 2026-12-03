@@ -70,15 +70,16 @@ export async function getHomepageStats() {
       .from("events")
       .select("*", { count: "exact", head: true })
       .eq("status", "completed"),
-    supabase.from("national_impact_stats").select("total_bags, total_volunteers").single(),
+    supabase.from("national_impact_stats").select("total_bags, total_volunteers, total_hours").single(),
   ]);
 
-  const stats = nationalStats as Pick<NationalStats, "total_bags" | "total_volunteers"> | null;
+  const stats = nationalStats as NationalStats | null;
 
   return {
     eventCount: eventCount ?? 0,
     totalBags: stats?.total_bags ?? 0,
     volunteerCount: stats?.total_volunteers ?? 0,
+    totalHours: Math.round(stats?.total_hours ?? 0),
   };
 }
 

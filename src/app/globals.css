@@ -7,6 +7,11 @@
   --brand-dark: #15803d;
   --accent: #3742c8;
   --accent-dark: #2f38a8;;
+  --forest: #225634;
+  --mint: #eaf3df;
+  --cream: #faf8ec;
+  /* Height of the sticky navbar. The homepage hero is pulled up by this much so its photo runs behind the navbar. */
+  --navbar-height: 4rem;
 }
 
 @theme inline {
@@ -16,8 +21,27 @@
   --color-brand-dark: var(--brand-dark);
   --color-accent: var(--accent);
   --color-accent-dark: var(--accent-dark);
+  --color-forest: var(--forest);
+  --color-mint: var(--mint);
+  --color-cream: var(--cream);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * Soft left edges for the homepage photos. Each mask is a unit shape that stretches to the element, so it scales
+ * with any size or aspect ratio. Use behind a breakpoint (e.g. `md:photo-wave`) where the photo sits beside its text.
+ */
+@utility photo-wave {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M20 0H100V100H0C0 80 12 62 12 45C12 25 20 20 20 0Z'/%3E%3C/svg%3E");
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+@utility photo-arc {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M8 0H100V100H8C0 75 0 25 8 0Z'/%3E%3C/svg%3E");
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
 }
 
 body {

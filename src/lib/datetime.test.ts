@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { londonToUTC, utcToLondonDatetimeLocal } from "@/lib/datetime";
+import { londonClockTime, londonDateParts, londonToUTC, utcToLondonDatetimeLocal } from "@/lib/datetime";
 
 // UK clocks change at 01:00 UTC: 2026-03-29 (GMT → BST) and 2026-10-25 (BST → GMT).
 
@@ -24,6 +24,24 @@ describe("londonToUTC", () => {
 
   it("crosses the date line back to the previous UTC day at BST midnight", () => {
     expect(londonToUTC("2026-06-01T00:00")).toBe("2026-05-31T23:00:00.000Z");
+  });
+});
+
+describe("londonDateParts", () => {
+  it("splits an instant into weekday, day and month", () => {
+    expect(londonDateParts("2026-11-14T10:00:00.000Z")).toEqual({ weekday: "Sat", day: "14", month: "Nov" });
+  });
+
+  it("uses the London date rather than the UTC date", () => {
+    // 23:30 UTC on 13 June is 00:30 BST on 14 June.
+    expect(londonDateParts("2026-06-13T23:30:00.000Z")).toEqual({ weekday: "Sun", day: "14", month: "Jun" });
+  });
+});
+
+describe("londonClockTime", () => {
+  it("formats GMT and BST instants on the 24-hour clock", () => {
+    expect(londonClockTime("2026-01-15T10:00:00.000Z")).toBe("10:00");
+    expect(londonClockTime("2026-07-15T09:30:00.000Z")).toBe("10:30");
   });
 });
 

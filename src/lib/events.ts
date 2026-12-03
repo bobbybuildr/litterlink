@@ -24,6 +24,15 @@ export type EventWithStats = EventWithCount & {
 export type EventPhotoRow =
   Database["public"]["Tables"]["event_photos"]["Row"];
 
+export type EventStatsRow = Database["public"]["Tables"]["event_stats"]["Row"];
+
+export type CompletedEventHighlight = {
+  event: EventWithCount;
+  stats: EventStatsRow;
+  /** Public URL of the first photo uploaded to the event, or null when there are none. */
+  photoUrl: string | null;
+};
+
 // PostgREST caps unbounded selects at 1000 rows per request — paginate with
 // `.range()` past that so results don't silently truncate. Paginated queries
 // also order by `id` so rows with equal sort keys can't shift between pages.
@@ -75,6 +84,71 @@ export async function getPublishedEvents(options?: {
     from += POSTGREST_MAX_ROWS;
   }
   return rows;
+}
+
+/**
+ * The next `limit` published events that haven't started yet, soonest first (the homepage's "Upcoming litter
+ * picks"). A failed query just means no events.
+ */
+export async function getUpcomingEvents(limit: number, now: Date = new Date()): Promise<EventWithCount[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("events_with_counts")
+    .select("*")
+    .eq("status", "published")
+    .gte("starts_at", now.toISOString())
+    .order("starts_at", { ascending: true })
+    .order("id")
+    .limit(limit);
+
+  if (error || !data) return [];
+  return data as EventWithCount[];
+}
+
+/**
+ * The `limit` most recent completed events that have impact stats logged, newest first, each with its first
+ * uploaded photo (the homepage's "Latest completed litter picks"). A failed query just means no events.
+ */
+export async function getLatestCompletedEvents(limit: number): Promise<CompletedEventHighlight[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("events_with_counts")
+    .select("*, event_stats!inner(*)")
+    .eq("status", "completed")
+    .order("starts_at", { ascending: false })
+    .order("id")
+    .limit(limit);
+
+  if (error || !data || data.length === 0) return [];
+  const rows = data as (EventWithCount & { event_stats: EventStatsRow })[];
+
+  // One query for every event's photos (at most 10 each), oldest first, so the first seen per event is its first.
+  const { data: photos } = await supabase
+    .from("event_photos")
+    .select("event_id, storage_path")
+    .in(
+      "event_id",
+      rows.map((row) => row.id)
+    )
+    .order("created_at", { ascending: true });
+
+  const firstPhotoPath = new Map<string, string>();
+  for (const photo of photos ?? []) {
+    if (!firstPhotoPath.has(photo.event_id)) firstPhotoPath.set(photo.event_id, photo.storage_path);
+  }
+
+  return rows.map(({ event_stats: stats, ...event }) => {
+    const storagePath = firstPhotoPath.get(event.id);
+    return {
+      event,
+      stats,
+      photoUrl: storagePath
+        ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/event-photos/${storagePath}`
+        : null,
+    };
+  });
 }
 
 /**

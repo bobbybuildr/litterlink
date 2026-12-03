@@ -23,13 +23,24 @@ function mockClient({ eventCount, stats }: { eventCount: number | null; stats: u
 
 describe("getHomepageStats", () => {
   it("uses the completed-event count and the pre-summed totals", async () => {
-    mockClient({ eventCount: 125, stats: { total_bags: 1703, total_volunteers: 1080 } });
+    mockClient({
+      eventCount: 125,
+      stats: { total_bags: 1703, total_volunteers: 1080, total_hours: 4960.4 },
+    });
 
-    expect(await getHomepageStats()).toEqual({ eventCount: 125, totalBags: 1703, volunteerCount: 1080 });
+    expect(await getHomepageStats()).toEqual({
+      eventCount: 125,
+      totalBags: 1703,
+      volunteerCount: 1080,
+      totalHours: 4960,
+    });
   });
 
   it("reads the aggregate view and never the whole event_stats table", async () => {
-    const { tables } = mockClient({ eventCount: 1, stats: { total_bags: 1, total_volunteers: 1 } });
+    const { tables } = mockClient({
+      eventCount: 1,
+      stats: { total_bags: 1, total_volunteers: 1, total_hours: 1 },
+    });
 
     await getHomepageStats();
 
@@ -39,6 +50,6 @@ describe("getHomepageStats", () => {
   it("falls back to zeros when nothing comes back", async () => {
     mockClient({ eventCount: null, stats: null });
 
-    expect(await getHomepageStats()).toEqual({ eventCount: 0, totalBags: 0, volunteerCount: 0 });
+    expect(await getHomepageStats()).toEqual({ eventCount: 0, totalBags: 0, volunteerCount: 0, totalHours: 0 });
   });
 });

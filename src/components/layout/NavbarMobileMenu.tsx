@@ -30,7 +30,7 @@ export function NavbarMobileMenu({
   }, []);
 
   return (
-    <div ref={ref} className={cn("relative sm:hidden", className)}>
+    <div ref={ref} className={cn("relative md:hidden", className)}>
       <button
         type="button"
         aria-label="Toggle navigation menu"

@@ -9,14 +9,20 @@ const links = [
     href: "/events",
     label: "Events",
     activeClassName: "bg-brand/20 text-brand",
-    inactiveClassName: "bg-brand/10 text-brand hover:bg-brand/20",
+    inactiveClassName: "text-forest hover:text-forest/80",
   },
   {
     href: "/groups",
     label: "Groups",
-    activeClassName: "bg-accent/20 text-accent",
-    inactiveClassName: "bg-accent/10 text-accent hover:bg-accent/20",
+    activeClassName: "bg-brand/20 text-brand",
+    inactiveClassName: "text-forest hover:text-forest/80",
   },
+  {
+    href: "/impact",
+    label: "Impact",
+    activeClassName: "bg-brand/20 text-brand",
+    inactiveClassName: "text-forest hover:text-forest/80",
+  }
 ];
 
 interface NavLinksProps {
@@ -35,7 +41,7 @@ export function NavLinks({
     pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav className={cn("flex items-center gap-1", className)}>
+    <nav className={cn("flex items-center gap-1 sm:gap-4 sm:ml-6", className)}>
       {links.map(({ href, label, activeClassName, inactiveClassName }) => (
         <Link
           key={href}
@@ -43,7 +49,7 @@ export function NavLinks({
           onClick={onLinkClick}
           aria-current={isActiveLink(href) ? "page" : undefined}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            "rounded-md px-3 py-1.5 text-md font-bold transition-colors",
             isActiveLink(href) ? activeClassName : inactiveClassName,
             linkClassName
           )}

@@ -1,11 +1,19 @@
 ﻿import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Calendar, Trash, Users } from "lucide-react";
-import { LucideIcon, ArrowRight } from "lucide-react";
-import { PostcodeSearch } from "@/components/PostcodeSearch";
-import { FlashBanner } from "@/components/FlashBanner";
+import { ArrowRight, Leaf } from "lucide-react";
+import { CommunityImpact } from "@/components/home/CommunityImpact";
+import { FeaturedGroup } from "@/components/home/FeaturedGroup";
+import { HomeHero } from "@/components/home/HomeHero";
+import { LatestCompletedEvents } from "@/components/home/LatestCompletedEvents";
+import { UpcomingEvents } from "@/components/home/UpcomingEvents";
 import { JsonLd } from "@/components/JsonLd";
+import {
+  getFeaturedGroup,
+  getLatestCompletedEvents,
+  getPublishedGroups,
+  getUpcomingEvents,
+} from "@/lib/events";
 import { getHomepageStats } from "@/lib/impact";
 import { DEFAULT_DESCRIPTION, pageMetadata } from "@/lib/seo";
 import { siteOrganizationJsonLd, websiteJsonLd } from "@/lib/structured-data";
@@ -16,6 +24,9 @@ export const metadata: Metadata = pageMetadata({
   description: DEFAULT_DESCRIPTION,
   path: "/",
 });
+
+const UPCOMING_EVENT_COUNT = 2;
+const COMPLETED_EVENT_COUNT = 2;
 
 interface Props {
   searchParams: Promise<{ error?: string; error_code?: string; error_description?: string }>;
@@ -38,69 +49,30 @@ export default async function HomePage({ searchParams }: Props) {
     redirect("/sign-in?error=" + encodeURIComponent(description));
   }
 
-  const stats = await getHomepageStats();
+  const [stats, upcomingEvents, completedEvents, featuredGroup] = await Promise.all([
+    getHomepageStats(),
+    getUpcomingEvents(UPCOMING_EVENT_COUNT),
+    getLatestCompletedEvents(COMPLETED_EVENT_COUNT),
+    // Same pick as the "Featured Group" on /groups
+    getPublishedGroups().then(getFeaturedGroup),
+  ]);
 
   return (
     <div>
       <JsonLd nodes={[siteOrganizationJsonLd(), websiteJsonLd()]} />
-      {/* Hero */}
-      <section className="bg-linear-to-br from-green-50 to-emerald-100 px-4 py-20 sm:py-28">
-        <div className="mx-auto max-w-3xl text-center">
-          <FlashBanner className="mx-auto mb-8 w-fit" />
-          <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            <span className="text-accent">Find local litter picks.</span>{" "}
-            <span className="text-brand">Make a real difference.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-gray-600">
-            LitterLink makes it easy to discover litter-picking events near you, connect with local volunteers, and track the impact you’re making across the UK.
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-4">
-            <PostcodeSearch />
-            <p className="text-base font-medium text-gray-500">
-              Running a cleanup?&nbsp;
-              <Link
-                href="/events/create"
-                className="underline-offset-2 hover:text-gray-700 underline transition-colors"
-              >
-                Create an event
-              </Link>
-            </p>
-          </div>
-          <p className="mx-auto text-base mt-10 tracking-tight max-w-xl text-gray-600">
-            Used by community groups, schools and volunteers across the UK.
-          </p>
-        </div>
-      </section>
+      <HomeHero />
 
-      {/* Impact stats */}
-      <section className="border-y border-gray-200 bg-white px-4 py-12">
-        <div className="mx-auto max-w-7xl">
-          <h2 className="mb-8 text-center text-sm font-semibold uppercase tracking-widest text-gray-500">
-            Real impact. Measured.
-          </h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-            <StatCard value={stats.eventCount} label="Events completed" Icon={Calendar} />
-            <StatCard value={stats.totalBags.toLocaleString()} label="Bags of litter collected" Icon={Trash} />
-            <StatCard value={stats.volunteerCount.toLocaleString()} label="Volunteers involved" Icon={Users} />
-          </div>
-          <p className="mb-2 mt-8 text-center text-sm font-normal text-gray-500">
-            Every bag collected helps create cleaner streets, parks and beaches across the UK.
-          </p>
-          <div className="mt-4 text-center">
-            <Link
-              href="/impact"
-              className="text-sm font-medium text-brand underline underline-offset-2 hover:text-green-700 transition-colors"
-            >
-              See our full impact <ArrowRight className="inline w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
+        <UpcomingEvents events={upcomingEvents} />
+        <CommunityImpact stats={stats} />
+        {completedEvents.length > 0 && <LatestCompletedEvents highlights={completedEvents} />}
+        {featuredGroup && <FeaturedGroup group={featuredGroup} />}
+      </div>
 
       {/* How it works */}
-      <section className="px-4 pt-16 pb-1">
+      <section className="px-4 py-1">
         <div className="mx-auto max-w-5xl">
-          <h2 className="mb-10 text-center text-2xl font-bold text-gray-900">
+          <h2 className="mb-10 text-center text-2xl font-bold text-forest">
             Getting involved is simple
           </h2>
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
@@ -124,48 +96,43 @@ export default async function HomePage({ searchParams }: Props) {
       </section>
 
       {/* Secondary CTA */}
-      <section className="px-4 pb-16 pt-8 text-center">
+      <section className="px-4 pb-10 pt-8 text-center">
         <Link
           href="/events"
-          className="inline-block rounded-xl border border-brand px-6 py-3 text-sm font-semibold text-brand transition-colors hover:bg-green-50"
+          className="inline-block rounded-xl border border-forest px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-mint"
         >
           Browse upcoming events
         </Link>
       </section>
 
       {/* CTA */}
-      <section className="bg-brand px-4 py-14 text-center text-white">
-        <h2 className="text-2xl font-bold">Ready to help make your community cleaner?</h2>
-        <p className="mt-2 text-green-100">
-          Join volunteers across the UK who are turning small actions into real change.
-        </p>
-        <Link
-          href="/sign-up"
-          className="mt-6 inline-block rounded-xl bg-white px-6 py-3 text-sm font-semibold text-brand shadow hover:bg-green-50 transition-colors"
-        >
-          Get started — it&apos;s free
-        </Link>
+      <section className="px-4 pb-10 sm:px-6 lg:px-8">
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-5 overflow-hidden rounded-3xl bg-mint px-6 py-8 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-8 md:pl-44">
+          <Leaf
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-5 left-2 hidden h-24 w-24 -rotate-12 fill-current text-brand/25 md:block"
+            strokeWidth={1.25}
+          />
+          <Leaf
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-8 left-14 hidden h-28 w-28 rotate-12 fill-current text-forest/20 md:block"
+            strokeWidth={1.25}
+          />
+          <div className="relative">
+            <h2 className="text-xl font-bold text-forest sm:text-2xl">A cleaner, greener UK — together</h2>
+            <p className="mt-1 text-sm text-forest/80 sm:text-base">
+              Join volunteers across the UK who are turning small actions into real change.
+            </p>
+          </div>
+          <Link
+            href="/sign-up"
+            className="relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+          >
+            Get involved today
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </div>
       </section>
-    </div>
-  );
-}
-
-function StatCard({
-  value,
-  label,
-  Icon
-}: {
-  value: string | number;
-  label: string;
-  Icon: LucideIcon;
-}) {
-  return (
-    <div className="rounded-xl border border-gray-100 bg-gray-50 p-6 text-center">
-      <p className="text-3xl font-extrabold text-brand">{value}</p>
-      <p className="mt-1 flex items-center justify-center gap-1 text-sm text-gray-500">
-        <Icon className="w-4 h-4 shrink-0" />
-        {label}
-      </p>
     </div>
   );
 }
@@ -181,11 +148,11 @@ function Step({
 }) {
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white font-bold text-lg mb-4">
+      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-forest text-lg font-bold text-white">
         {number}
       </div>
-      <h3 className="font-semibold text-gray-900 mb-1">{title}</h3>
-      <p className="text-sm text-gray-500">{description}</p>
+      <h3 className="mb-1 font-semibold text-gray-900">{title}</h3>
+      <p className="text-sm text-gray-600">{description}</p>
     </div>
   );
 }

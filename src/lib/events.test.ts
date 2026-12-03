@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   NEARBY_EVENT_RADIUS_KM,
   boundingBox,
   getLaterEvents,
+  getLatestCompletedEvents,
   getRelatedEvents,
+  getUpcomingEvents,
   haversineKm,
   nearestEvent,
 } from "@/lib/events";
@@ -80,6 +82,116 @@ describe("getLaterEvents", () => {
 
 const LONDON = { lat: 51.5074, lng: -0.1278 };
 const MANCHESTER = { lat: 53.4808, lng: -2.2426 };
+
+describe("getUpcomingEvents", () => {
+  function mockUpcomingQuery(result: { data: unknown[] | null; error?: unknown }) {
+    const calls: Array<[string, ...unknown[]]> = [];
+    const query: Record<string, unknown> = {};
+    for (const name of ["select", "eq", "gte", "order"]) {
+      query[name] = vi.fn((...args: unknown[]) => {
+        calls.push([name, ...args]);
+        return query;
+      });
+    }
+    query.limit = vi.fn((count: number) => {
+      calls.push(["limit", count]);
+      return Promise.resolve({ error: null, ...result });
+    });
+    const from = vi.fn(() => query);
+    vi.mocked(createClient).mockResolvedValue({ from } as never);
+    return { calls, from };
+  }
+
+  it("asks for the soonest published events that haven't started yet", async () => {
+    const { calls, from } = mockUpcomingQuery({ data: [{ id: "a" }, { id: "b" }] });
+
+    const events = await getUpcomingEvents(2, new Date("2026-11-10T12:00:00Z"));
+
+    expect(from).toHaveBeenCalledWith("events_with_counts");
+    expect(calls).toContainEqual(["eq", "status", "published"]);
+    expect(calls).toContainEqual(["gte", "starts_at", "2026-11-10T12:00:00.000Z"]);
+    expect(calls).toContainEqual(["order", "starts_at", { ascending: true }]);
+    expect(calls).toContainEqual(["limit", 2]);
+    expect(events).toEqual([{ id: "a" }, { id: "b" }]);
+  });
+
+  it("returns no events when the query fails", async () => {
+    mockUpcomingQuery({ data: null, error: { message: "boom" } });
+    expect(await getUpcomingEvents(2)).toEqual([]);
+  });
+});
+
+describe("getLatestCompletedEvents", () => {
+  const STATS = { event_id: "a", bags_collected: 4, actual_attendees: 2, duration_hours: 1.5 };
+  const PHOTO_BASE = "https://example.supabase.co/storage/v1/object/public/event-photos";
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  // The events query ends in `.limit()` and the photos query in `.order()`; both resolve to their table's result.
+  function mockLatestQueries(results: Record<"events_with_counts" | "event_photos", { data: unknown[] | null; error?: unknown }>) {
+    const calls: Array<[string, string, ...unknown[]]> = [];
+    const from = vi.fn((table: "events_with_counts" | "event_photos") => {
+      const result = Promise.resolve({ error: null, ...results[table] });
+      const query: Record<string, unknown> = {
+        limit: vi.fn(() => result),
+        then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
+          result.then(resolve, reject),
+      };
+      for (const name of ["select", "eq", "in", "order"]) {
+        query[name] = vi.fn((...args: unknown[]) => {
+          calls.push([table, name, ...args]);
+          return query;
+        });
+      }
+      return query;
+    });
+    vi.mocked(createClient).mockResolvedValue({ from } as never);
+    return { calls, from };
+  }
+
+  it("returns the newest completed events that have stats, each with its first photo", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    const { calls, from } = mockLatestQueries({
+      events_with_counts: {
+        data: [
+          { id: "a", title: "Park clean", event_stats: STATS },
+          { id: "b", title: "Canal clean", event_stats: { ...STATS, event_id: "b" } },
+        ],
+      },
+      // Oldest first: the earliest row per event is its first photo, and "b" has none.
+      event_photos: {
+        data: [
+          { event_id: "a", storage_path: "a/u/1.webp" },
+          { event_id: "a", storage_path: "a/u/2.webp" },
+        ],
+      },
+    });
+
+    const result = await getLatestCompletedEvents(2);
+
+    expect(from).toHaveBeenNthCalledWith(1, "events_with_counts");
+    expect(calls).toContainEqual(["events_with_counts", "select", "*, event_stats!inner(*)"]);
+    expect(calls).toContainEqual(["events_with_counts", "eq", "status", "completed"]);
+    expect(calls).toContainEqual(["events_with_counts", "order", "starts_at", { ascending: false }]);
+    expect(calls).toContainEqual(["event_photos", "in", "event_id", ["a", "b"]]);
+    expect(calls).toContainEqual(["event_photos", "order", "created_at", { ascending: true }]);
+    expect(result).toEqual([
+      { event: { id: "a", title: "Park clean" }, stats: STATS, photoUrl: `${PHOTO_BASE}/a/u/1.webp` },
+      { event: { id: "b", title: "Canal clean" }, stats: { ...STATS, event_id: "b" }, photoUrl: null },
+    ]);
+  });
+
+  it("returns no events when none has stats, or the query fails", async () => {
+    mockLatestQueries({ events_with_counts: { data: [] }, event_photos: { data: [] } });
+    expect(await getLatestCompletedEvents(2)).toEqual([]);
+
+    mockLatestQueries({
+      events_with_counts: { data: null, error: { message: "boom" } },
+      event_photos: { data: [] },
+    });
+    expect(await getLatestCompletedEvents(2)).toEqual([]);
+  });
+});
 
 describe("haversineKm", () => {
   it("is zero for the same point", () => {
