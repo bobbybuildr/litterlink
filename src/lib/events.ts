@@ -365,6 +365,27 @@ export function getFeaturedGroup(groups: GroupWithCounts[]): GroupWithCounts | n
   return featured;
 }
 
+/**
+ * The same group `getFeaturedGroup()` would pick, read as a single row so the homepage never loads every group.
+ * The ordering mirrors that function's tie-break (newest group first on equal scores). A failed query, or no group
+ * with recent activity, just means no featured group.
+ */
+export async function getMostActiveGroup(): Promise<GroupWithCounts | null> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("groups_with_counts")
+    .select("*")
+    .gt("activity_score", 0)
+    .order("activity_score", { ascending: false })
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(1);
+
+  if (error || !data || data.length === 0) return null;
+  return data[0] as GroupWithCounts;
+}
+
 /** Fetch the set of group IDs a user belongs to (join/leave state on cards). */
 export async function getUserGroupMemberships(
   userId: string

@@ -4,6 +4,7 @@ import {
   boundingBox,
   getLaterEvents,
   getLatestCompletedEvents,
+  getMostActiveGroup,
   getRelatedEvents,
   getUpcomingEvents,
   haversineKm,
@@ -190,6 +191,47 @@ describe("getLatestCompletedEvents", () => {
       event_photos: { data: [] },
     });
     expect(await getLatestCompletedEvents(2)).toEqual([]);
+  });
+});
+
+describe("getMostActiveGroup", () => {
+  function mockGroupQuery(result: { data: unknown[] | null; error?: unknown }) {
+    const calls: Array<[string, ...unknown[]]> = [];
+    const query: Record<string, unknown> = {};
+    for (const name of ["select", "gt", "order"]) {
+      query[name] = vi.fn((...args: unknown[]) => {
+        calls.push([name, ...args]);
+        return query;
+      });
+    }
+    query.limit = vi.fn((count: number) => {
+      calls.push(["limit", count]);
+      return Promise.resolve({ error: null, ...result });
+    });
+    const from = vi.fn(() => query);
+    vi.mocked(createClient).mockResolvedValue({ from } as never);
+    return { calls, from };
+  }
+
+  it("reads only the single highest-scoring group, newest first on ties", async () => {
+    const { calls, from } = mockGroupQuery({ data: [{ id: "g1", name: "Park Pickers" }] });
+
+    const group = await getMostActiveGroup();
+
+    expect(from).toHaveBeenCalledWith("groups_with_counts");
+    expect(calls).toContainEqual(["gt", "activity_score", 0]);
+    expect(calls).toContainEqual(["order", "activity_score", { ascending: false }]);
+    expect(calls).toContainEqual(["order", "created_at", { ascending: false }]);
+    expect(calls).toContainEqual(["limit", 1]);
+    expect(group).toEqual({ id: "g1", name: "Park Pickers" });
+  });
+
+  it("returns null when no group has recent activity, or the query fails", async () => {
+    mockGroupQuery({ data: [] });
+    expect(await getMostActiveGroup()).toBeNull();
+
+    mockGroupQuery({ data: null, error: { message: "boom" } });
+    expect(await getMostActiveGroup()).toBeNull();
   });
 });
 

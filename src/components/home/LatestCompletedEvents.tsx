@@ -48,7 +48,7 @@ export function LatestCompletedEvents({ highlights, className }: LatestCompleted
           href="/events"
           className="inline-flex items-center gap-1.5 self-start rounded-md py-1 text-sm font-semibold text-forest transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:self-auto"
         >
-          View all events
+          Find more litter picks
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </div>
@@ -166,7 +166,7 @@ function CompletedEventCard({
           className="mt-auto inline-flex items-center justify-center gap-2 self-start rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-forest/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
           See the results
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          <span className="sr-only"> of {event.title}</span>          <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </div>
     </div>

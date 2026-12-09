@@ -29,10 +29,10 @@ export function FeaturedGroup({ group, className }: FeaturedGroupProps) {
             <UsersRound className="h-6 w-6" />
           </span>
           <div className="min-w-0">
-            <h2 id="featured-group-heading" className="            text-xl font-bold text-accent sm:text-2xl">
+            <h2 id="featured-group-heading" className="text-xl font-bold text-accent sm:text-2xl">
               Featured group
             </h2>
-                        <p className="text-sm text-accent/80">Join a community that&apos;s making a difference</p>
+            <p className="text-sm text-accent/80">Join a community that&apos;s making a difference</p>
           </div>
         </div>
         <Link
@@ -101,7 +101,7 @@ export function FeaturedGroup({ group, className }: FeaturedGroupProps) {
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           View group
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          <span className="sr-only">: {group.name}</span>          <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </div>
     </section>

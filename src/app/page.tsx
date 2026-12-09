@@ -9,9 +9,8 @@ import { LatestCompletedEvents } from "@/components/home/LatestCompletedEvents";
 import { UpcomingEvents } from "@/components/home/UpcomingEvents";
 import { JsonLd } from "@/components/JsonLd";
 import {
-  getFeaturedGroup,
   getLatestCompletedEvents,
-  getPublishedGroups,
+  getMostActiveGroup,
   getUpcomingEvents,
 } from "@/lib/events";
 import { getHomepageStats } from "@/lib/impact";
@@ -53,8 +52,8 @@ export default async function HomePage({ searchParams }: Props) {
     getHomepageStats(),
     getUpcomingEvents(UPCOMING_EVENT_COUNT),
     getLatestCompletedEvents(COMPLETED_EVENT_COUNT),
-    // Same pick as the "Featured Group" on /groups
-    getPublishedGroups().then(getFeaturedGroup),
+    // Same pick as the "Featured Group" on /groups, read as one row instead of every group
+    getMostActiveGroup(),
   ]);
 
   return (
@@ -96,12 +95,18 @@ export default async function HomePage({ searchParams }: Props) {
       </section>
 
       {/* Secondary CTA */}
-      <section className="px-4 pb-10 pt-8 text-center">
+      <section className="flex flex-col items-center justify-center gap-3 px-4 pb-10 pt-8 sm:flex-row">
         <Link
           href="/events"
           className="inline-block rounded-xl border border-forest px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-mint"
         >
           Browse upcoming events
+        </Link>
+        <Link
+          href="/groups"
+          className="inline-block rounded-xl border border-forest px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-mint"
+        >
+          Find a litter-picking group
         </Link>
       </section>
 

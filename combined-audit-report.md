@@ -58,14 +58,13 @@ By source: tech debt 26 findings (1 critical, 5 high, 11 medium, 9 low) and SEO 
 | W4 | Open Graph, X and share images | ✅ Done |
 | W5 | Sitemap and robots | ✅ Done |
 | W6 | Structured data (JSON-LD) | ✅ Done |
-| W7 | Internal linking, content and headings | In progress: SEO-M2, SEO-M3 and SEO-M4 done; SEO-M1 open (action A5) |
+| W7 | Internal linking, content and headings | In progress: SEO-M2, SEO-M3 and SEO-M4 done; SEO-M1 partly done (homepage links done 9 December 2026; `/impact` areas and `/events` ↔ `/groups` open, action A5) |
 | W8 | Core Web Vitals | ✅ Done |
 
 ### Delivery log
 
 - **SEO W1–W6:** implemented. W4: default image, X card and generated event images 15 October 2026; generated group images and the `events_with_counts` place-name fix 16 October 2026. W5: complete sitemap 16 October 2026. W6: JSON-LD structured data 17 October 2026.
-- **SEO W7:** heading structure (SEO-M2) and image SEO (SEO-M3) fixed 17 October 2026; thin past events (SEO-M4) fixed 23 October 2026.
-- **SEO W8:** done, all fixed 25 October 2026: banner hydration mismatch and layout shift (SEO-M6), the proxy running on metadata files (SEO-M9) and server response time (SEO-M7).
+- **SEO W7:** heading structure (SEO-M2) and image SEO (SEO-M3) fixed 17 October 2026; thin past events (SEO-M4) fixed 23 October 2026. Homepage links (part of SEO-M1) done 9 December 2026.- **SEO W8:** done, all fixed 25 October 2026: banner hydration mismatch and layout shift (SEO-M6), the proxy running on metadata files (SEO-M9) and server response time (SEO-M7).
 - **Verification:** rendered `<head>` output, JSON-LD, `sitemap.xml` and `robots.txt` were checked against a local production build using a Googlebot user agent. Migration `0038` has been applied, so event titles show place names.
 - **Tech debt:** one Critical, four High, eight Medium and eight Low findings fixed (see Part A).
 
@@ -83,7 +82,7 @@ Priority follows the original severity. Status was re-checked against the reposi
 | A2 | Generate database types from the schema | TD-M9 + SEO-H5, SEO-H8 | Medium | **Merged** |
 | A3 | Remove the N+1 service-role calls when emailing participants | TD-M2 | Medium | Single report |
 | A4 | Replace the in-process email cooldown | TD-M6 | Medium | Single report |
-| A5 | Internal linking: homepage, `/impact` areas, `/events` ↔ `/groups` | SEO-M1 | Medium | Single report |
+| A5 | Internal linking: `/impact` areas, `/events` ↔ `/groups` (homepage done) | SEO-M1 | Medium | Single report |
 | A6 | Add an `audit` script | TD-L6 | Low | Single report |
 | A7 | Production check of batched photo uploads | TD-L9 | Low | Single report |
 | A8 | Search Console follow-ups | SEO deployment notes | Ongoing | Single report |
@@ -149,15 +148,21 @@ One service-role HTTP request is made per confirmed participant, with no cap on 
 
 ### A5 — Internal linking (SEO-M1)
 
-Part of W7. Three items remain:
+Part of W7. Item 1 is done; items 2 and 3 remain:
 
-1. **Homepage links.** The homepage body has no event or group links. Add "Upcoming near you" and "Featured groups" sections. The body currently links only to `/events/create`, `/impact`, `/events` and `/sign-up`, and not to `/groups` at all. Keep the queries bounded, like `getLaterEvents()` (SEO-H9). Do not use the helpers that read every matching row (`getPublishedEvents`, `getPublishedGroups`; see TD-H2 and TD-L8).
+1. ~~**Homepage links.**~~ ✅ Done (9 December 2026). The homepage body had no event or group links, and did not link to `/groups` at all. It now has three sections plus a CTA row, all server-rendered:
+   - **"Upcoming litter picks"**: the next two published events, from `getUpcomingEvents()` (`.limit(2)`, ordered by `starts_at`). Each card links to its event, and the section links to `/events`. With no upcoming events it shows a "Create an event" prompt. The section is not "near you": crawlers have no location, so it is the same list for everyone.
+   - **"Completed litter picks"**: the two newest completed events that have stats logged, each with its first photo, from `getLatestCompletedEvents()` (`.limit(2)` plus one photo query over those two IDs). The title and a "See the results of {title}" button link to the event.
+   - **"Featured group"**: the same most-active group `/groups` showcases, from the new `getMostActiveGroup()`, which reads one row from `groups_with_counts` (`activity_score > 0`, highest score first, newest group on a tie, `.limit(1)`). The first version of the homepage called `getPublishedGroups().then(getFeaturedGroup)`, which loaded every group on every request. That was against this action's own rule, so it was replaced. The section is omitted when no group has activity in the last 30 days.
+   - **Secondary CTA**: "Browse upcoming events" and "Find a litter-picking group" are always rendered, so `/groups` is linked from the body even when there is no featured group.
+   - **Anchor text**: the repeated card buttons carry their target's name for screen readers and crawlers ("See the results of …", "View group: …"), and the completed section's listing link reads "Find more litter picks" so the two section links to `/events` no longer repeat one label.
+   - **Verified** against the local dev server: the homepage renders links to `/events`, `/groups`, `/impact`, two events and the featured group, with one `<h1>` and `<h2>` / `<h3>` nesting intact. Its featured group matches the one on `/groups`. `src/lib/events.test.ts` asserts that `getMostActiveGroup()` reads one row with the expected filters and ordering, and returns `null` on an empty result or an error.
 2. **"Top areas" on `/impact`.** These are plain text. They need a destination first: the `/events` filters take a postcode and radius, not a district, and filtered variants are `noindex, follow` (SEO-C4, SEO-H9). A link adds a crawl path but not a new indexable page.
 3. **`/events` ↔ `/groups`.** They link to each other only through the nav and footer.
 
-Already done within this finding: related and nearby events on event pages, and `rel="nofollow"` on profile links (SEO-H2).
+Already done within this finding: the homepage links (above), related and nearby events on event pages, and `rel="nofollow"` on profile links (SEO-H2).
 
-**Status.** Open (checked 23 November 2026: no homepage event or group sections).
+**Status.** Partly done (checked 9 December 2026). The homepage links are in place. The `/impact` "Top areas" and the `/events` ↔ `/groups` links are still open, and W7 stays in progress until they are done.
 
 ### A6 — Add an `audit` script (TD-L6)
 
@@ -981,10 +986,10 @@ Renaming a group regenerated its slug, and the old URL returned 404.
 
 ### Medium priority
 
-#### SEO-M1 — Internal linking — Open (W7, action A5)
+#### SEO-M1 — Internal linking — Partly done (W7, action A5)
 
 - ~~Event and impact pages link organisers to `/profile/*`, which requires sign-in, so crawlers hit a dead end. Use `rel="nofollow"` or decide to make organiser pages public.~~ Done: `rel="nofollow"` (SEO-H2).
-- The homepage body has no event or group links. Add "Upcoming near you" and "Featured groups" sections.
+- ~~The homepage body has no event or group links. Add "Upcoming near you" and "Featured groups" sections.~~ Done (9 December 2026): "Upcoming litter picks", "Completed litter picks" and "Featured group" sections, plus an always-present link to `/groups`. The queries are bounded: `getUpcomingEvents()` and `getLatestCompletedEvents()` use `.limit()`, and `getMostActiveGroup()` reads one row instead of every group. See action A5.
 - ~~Event pages don't link to more events from the same group or nearby.~~ Done: the sidebar on `/events/[id]` shows "Other events nearby" (closest upcoming event within 20 km) and "More from this organiser" (the organiser's or group's next upcoming event). Each section is omitted when there is nothing to show. See `getRelatedEvents()` in `src/lib/events.ts`.
 - The "Top areas" on `/impact` are plain text.
 - `/events` and `/groups` don't link to each other except through the nav and footer.
@@ -1195,6 +1200,7 @@ Three things made responses slower or heavier than they needed to be. Signed-in 
 | `src/lib/map-pins.ts` (+ test) | Client-safe `EventPin` / `GroupPin` shapes and `toEventPins()` / `toGroupPins()`, so the maps only receive what they draw (W8, SEO-M7) |
 | `src/lib/supabase/middleware.test.ts` | Asserts which routes call `getUser()` and which call `getClaims()`, the redirects, the profile `noindex` header and cookie pass-through (W8, SEO-M7) |
 | `src/lib/impact.test.ts` | Asserts the homepage stats read the `national_impact_stats` view, not `event_stats` (W8, SEO-M7) |
+| `src/components/home/UpcomingEvents.tsx`, `LatestCompletedEvents.tsx`, `FeaturedGroup.tsx` | Homepage sections that link to events, the featured group and the `/events` and `/groups` listings (W7, SEO-M1) |
 
 #### Modified files
 
@@ -1241,6 +1247,7 @@ Three things made responses slower or heavier than they needed to be. Signed-in 
 | `src/app/events/(browse)/page.tsx`, `src/app/groups/(browse)/page.tsx`, `src/app/events/[id]/page.tsx`, `src/app/groups/[slug]/page.tsx` | Convert to pins before passing props to the maps (W8, SEO-M7) |
 | `src/lib/impact.ts`, `src/app/page.tsx` | `getHomepageStats()` reads `national_impact_stats`; the homepage no longer sums `event_stats` itself (W8, SEO-M7) |
 | `AGENTS.md` | Documents the display-only `getClaims()` exception, the proxy split and the slim-pins rule (W8, SEO-M7) |
+| `src/app/page.tsx`, `src/lib/events.ts` (+ test) | Homepage renders the upcoming, completed and featured-group sections and an always-present `/groups` link. `getUpcomingEvents()`, `getLatestCompletedEvents()` and `getMostActiveGroup()` are bounded, so the homepage no longer loads every group (W7, SEO-M1) |
 
 ### Conventions for new pages
 
@@ -1320,7 +1327,7 @@ These checks were run by hand. Action A1 proposes automating them.
    - ~~`Organization` / `WebSite` on the homepage, `Event` on event pages, `Organization` on group pages, `BreadcrumbList` on detail pages.~~ Done.
    - ~~Document the exception in AGENTS.md.~~ Done.
 4. **W7 – Linking and content:**
-   - Homepage event and group sections. (Open: action A5.) ~~Related or nearby events on event pages.~~ Done (see SEO-M1).
+   - ~~Homepage event and group sections.~~ Done (see A5 and SEO-M1). ~~Related or nearby events on event pages.~~ Done (see SEO-M1). Still open: `/impact` "Top areas" and `/events` ↔ `/groups` links (action A5).
    - ~~Decide on profile links (public pages or `nofollow`).~~ `nofollow` (SEO-H2).
    - ~~Heading fixes (SEO-M2) and photo alt text (SEO-M3).~~ Done.
    - ~~Upcoming list beyond 7 days (SEO-H9).~~ Done.
