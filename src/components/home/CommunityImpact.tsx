@@ -1,6 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, ChartNoAxesColumn, Clock, Trash2, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  ChartNoAxesColumn,
+  Clock,
+  Trash2,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CommunityImpactProps {
@@ -15,16 +23,55 @@ interface CommunityImpactProps {
 
 /** The homepage's "Latest Community Impact": headline totals beside a photo (below it on small screens). */
 export function CommunityImpact({ stats, className }: CommunityImpactProps) {
-  const items = [
-    { icon: Trash2, value: stats.totalBags, label: "Bags collected" },
-    { icon: Users, value: stats.volunteerCount, label: "Volunteers" },
-    { icon: CalendarCheck, value: stats.eventCount, label: "Events completed" },
-    { icon: Clock, value: stats.totalHours, label: "Hours volunteered" },
-  ];
+  return (
+    <CommunityImpactFrame
+      className={className}
+      items={[
+        { icon: Trash2, value: stats.totalBags, label: "Bags collected" },
+        { icon: Users, value: stats.volunteerCount, label: "Volunteers" },
+        { icon: CalendarCheck, value: stats.eventCount, label: "Events completed" },
+        { icon: Clock, value: stats.totalHours, label: "Hours volunteered" },
+      ]}
+    />
+  );
+}
 
+/** Stand-in for `CommunityImpact` while its totals load: everything but the figures is already in place. */
+export function CommunityImpactSkeleton({ className }: { className?: string }) {
+  return (
+    <CommunityImpactFrame
+      loading
+      className={className}
+      items={[
+        { icon: Trash2, label: "Bags collected" },
+        { icon: Users, label: "Volunteers" },
+        { icon: CalendarCheck, label: "Events completed" },
+        { icon: Clock, label: "Hours volunteered" },
+      ]}
+    />
+  );
+}
+
+interface ImpactItem {
+  icon: LucideIcon;
+  label: string;
+  /** Undefined while the figure is still loading. */
+  value?: number;
+}
+
+function CommunityImpactFrame({
+  items,
+  loading,
+  className,
+}: {
+  items: ImpactItem[];
+  loading?: boolean;
+  className?: string;
+}) {
   return (
     <section
       aria-labelledby="community-impact-heading"
+      aria-busy={loading || undefined}
       className={cn("overflow-hidden rounded-3xl bg-cream lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]", className)}
     >
       <div className="p-5 sm:p-8 lg:p-10">
@@ -36,13 +83,22 @@ export function CommunityImpact({ stats, className }: CommunityImpactProps) {
         </div>
         <p className="mt-2 text-forest/80">Together, we&apos;re making a real difference.</p>
 
+        {loading && (
+          <span className="sr-only" role="status">
+            Loading community impact figures…
+          </span>
+        )}
         <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-0 sm:divide-x sm:divide-forest/15">
           {items.map(({ icon: Icon, value, label }) => (
             <li key={label} className="flex flex-col items-center gap-1 text-center sm:px-3">
               <Icon aria-hidden="true" className="h-7 w-7 text-forest" strokeWidth={1.75} />
-              <p className="text-2xl font-extrabold tabular-nums text-forest sm:text-3xl">
-                {value.toLocaleString("en-GB")}
-              </p>
+              {value === undefined ? (
+                <div aria-hidden="true" className="h-8 w-16 animate-pulse rounded bg-forest/10 sm:h-9" />
+              ) : (
+                <p className="text-2xl font-extrabold tabular-nums text-forest sm:text-3xl">
+                  {value.toLocaleString("en-GB")}
+                </p>
+              )}
               <p className="text-xs font-medium text-gray-600 sm:text-sm">{label}</p>
             </li>
           ))}

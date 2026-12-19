@@ -17,6 +17,12 @@ interface LatestCompletedEventsProps {
   className?: string;
 }
 
+interface LatestCompletedEventsSkeletonProps {
+  /** How many placeholder cards to show — match the number of events the page loads. */
+  count: number;
+  className?: string;
+}
+
 /**
  * The homepage's "Latest completed litter picks": the newest events with impact logged, each beside (or above) its
  * first photo. Two events sit side by side from `lg`; a single event keeps the wide photo-beside-text layout.
@@ -25,8 +31,54 @@ export function LatestCompletedEvents({ highlights, className }: LatestCompleted
   const stacked = highlights.length > 1;
 
   return (
+    <LatestCompletedEventsFrame className={className}>
+      <ul className={cn("mt-6 grid grid-cols-1 gap-4", stacked && "lg:grid-cols-2")}>
+        {highlights.map((highlight) => (
+          <li key={highlight.event.id}>
+            <CompletedEventCard highlight={highlight} stacked={stacked} />
+          </li>
+        ))}
+      </ul>
+    </LatestCompletedEventsFrame>
+  );
+}
+
+/** Stand-in for `LatestCompletedEvents` while its events load: the real heading and link, with placeholder cards. */
+export function LatestCompletedEventsSkeleton({ count, className }: LatestCompletedEventsSkeletonProps) {
+  const stacked = count > 1;
+
+  return (
+    <LatestCompletedEventsFrame loading className={className}>
+      <span className="sr-only" role="status">
+        Loading completed litter picks…
+      </span>
+      <ul
+        aria-hidden="true"
+        className={cn("mt-6 grid animate-pulse grid-cols-1 gap-4", stacked && "lg:grid-cols-2")}
+      >
+        {Array.from({ length: count }, (_, i) => (
+          <li key={i}>
+            <CompletedEventCardSkeleton stacked={stacked} />
+          </li>
+        ))}
+      </ul>
+    </LatestCompletedEventsFrame>
+  );
+}
+
+function LatestCompletedEventsFrame({
+  loading,
+  className,
+  children,
+}: {
+  loading?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
     <section
       aria-labelledby="latest-completed-events-heading"
+      aria-busy={loading || undefined}
       className={cn("rounded-3xl bg-mint p-4 sm:p-6 lg:p-8", className)}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -53,14 +105,43 @@ export function LatestCompletedEvents({ highlights, className }: LatestCompleted
         </Link>
       </div>
 
-      <ul className={cn("mt-6 grid grid-cols-1 gap-4", stacked && "lg:grid-cols-2")}>
-        {highlights.map((highlight) => (
-          <li key={highlight.event.id}>
-            <CompletedEventCard highlight={highlight} stacked={stacked} />
-          </li>
-        ))}
-      </ul>
+      {children}
     </section>
+  );
+}
+
+// Shared by the real card and its skeleton so the placeholder keeps the same footprint.
+function completedCardClassName(stacked: boolean) {
+  return cn(
+    "grid h-full overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-forest/5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
+    stacked && "lg:grid-cols-1"
+  );
+}
+
+function completedPhotoClassName(stacked: boolean) {
+  return cn("relative aspect-video sm:aspect-auto sm:min-h-64", stacked && "lg:aspect-video lg:min-h-0");
+}
+
+function CompletedEventCardSkeleton({ stacked }: { stacked: boolean }) {
+  return (
+    <div className={completedCardClassName(stacked)}>
+      <div className={cn(completedPhotoClassName(stacked), "bg-gray-200")} />
+
+      <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
+        <div>
+          <div className="h-6 w-24 rounded-full bg-gray-100" />
+          <div className="mt-3 h-6 w-3/4 rounded bg-gray-200 sm:h-7" />
+          <div className="mt-3 space-y-2">
+            <div className="h-3.5 w-32 rounded bg-gray-100" />
+            <div className="h-3.5 w-44 max-w-full rounded bg-gray-100" />
+          </div>
+          <div className="mt-3 h-3 w-36 rounded bg-gray-100" />
+        </div>
+
+        <div className="h-26 rounded-xl bg-gray-100" />
+        <div className="mt-auto h-11 w-40 rounded-full bg-gray-200" />
+      </div>
+    </div>
   );
 }
 
@@ -82,18 +163,8 @@ function CompletedEventCard({
   ].filter((item): item is typeof item & { value: number } => item.value != null);
 
   return (
-    <div
-      className={cn(
-        "grid h-full overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-forest/5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
-        stacked && "lg:grid-cols-1"
-      )}
-    >
-      <div
-        className={cn(
-          "relative aspect-video sm:aspect-auto sm:min-h-64",
-          stacked && "lg:aspect-video lg:min-h-0"
-        )}
-      >
+    <div className={completedCardClassName(stacked)}>
+      <div className={completedPhotoClassName(stacked)}>
         {photoUrl ? (
           <Image
             src={photoUrl}

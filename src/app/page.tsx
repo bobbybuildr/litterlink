@@ -1,12 +1,16 @@
 ﻿import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowRight, Leaf } from "lucide-react";
-import { CommunityImpact } from "@/components/home/CommunityImpact";
-import { FeaturedGroup } from "@/components/home/FeaturedGroup";
+import { CommunityImpact, CommunityImpactSkeleton } from "@/components/home/CommunityImpact";
+import { FeaturedGroup, FeaturedGroupSkeleton } from "@/components/home/FeaturedGroup";
 import { HomeHero } from "@/components/home/HomeHero";
-import { LatestCompletedEvents } from "@/components/home/LatestCompletedEvents";
-import { UpcomingEvents } from "@/components/home/UpcomingEvents";
+import {
+  LatestCompletedEvents,
+  LatestCompletedEventsSkeleton,
+} from "@/components/home/LatestCompletedEvents";
+import { UpcomingEvents, UpcomingEventsSkeleton } from "@/components/home/UpcomingEvents";
 import { JsonLd } from "@/components/JsonLd";
 import {
   getLatestCompletedEvents,
@@ -48,24 +52,25 @@ export default async function HomePage({ searchParams }: Props) {
     redirect("/sign-in?error=" + encodeURIComponent(description));
   }
 
-  const [stats, upcomingEvents, completedEvents, featuredGroup] = await Promise.all([
-    getHomepageStats(),
-    getUpcomingEvents(UPCOMING_EVENT_COUNT),
-    getLatestCompletedEvents(COMPLETED_EVENT_COUNT),
-    // Same pick as the "Featured Group" on /groups, read as one row instead of every group
-    getMostActiveGroup(),
-  ]);
-
   return (
     <div>
       <JsonLd nodes={[siteOrganizationJsonLd(), websiteJsonLd()]} />
       <HomeHero />
 
+      {/* Each data-backed section streams in behind its own skeleton so the page never waits on the slowest query */}
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
-        <UpcomingEvents events={upcomingEvents} />
-        <CommunityImpact stats={stats} />
-        {completedEvents.length > 0 && <LatestCompletedEvents highlights={completedEvents} />}
-        {featuredGroup && <FeaturedGroup group={featuredGroup} />}
+        <Suspense fallback={<UpcomingEventsSkeleton count={UPCOMING_EVENT_COUNT} />}>
+          <UpcomingEventsSection />
+        </Suspense>
+        <Suspense fallback={<CommunityImpactSkeleton />}>
+          <CommunityImpactSection />
+        </Suspense>
+        <Suspense fallback={<LatestCompletedEventsSkeleton count={COMPLETED_EVENT_COUNT} />}>
+          <LatestCompletedEventsSection />
+        </Suspense>
+        <Suspense fallback={<FeaturedGroupSkeleton />}>
+          <FeaturedGroupSection />
+        </Suspense>
       </div>
 
       {/* How it works */}
@@ -140,6 +145,27 @@ export default async function HomePage({ searchParams }: Props) {
       </section>
     </div>
   );
+}
+
+async function UpcomingEventsSection() {
+  return <UpcomingEvents events={await getUpcomingEvents(UPCOMING_EVENT_COUNT)} />;
+}
+
+async function CommunityImpactSection() {
+  return <CommunityImpact stats={await getHomepageStats()} />;
+}
+
+async function LatestCompletedEventsSection() {
+  const completedEvents = await getLatestCompletedEvents(COMPLETED_EVENT_COUNT);
+  if (completedEvents.length === 0) return null;
+  return <LatestCompletedEvents highlights={completedEvents} />;
+}
+
+async function FeaturedGroupSection() {
+  // Same pick as the "Featured Group" on /groups, read as one row instead of every group
+  const featuredGroup = await getMostActiveGroup();
+  if (!featuredGroup) return null;
+  return <FeaturedGroup group={featuredGroup} />;
 }
 
 function Step({

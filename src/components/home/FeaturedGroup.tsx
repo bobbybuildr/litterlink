@@ -16,34 +16,7 @@ export function FeaturedGroup({ group, className }: FeaturedGroupProps) {
   const locationLabel = group.location_name || group.location_postcode;
 
   return (
-    <section
-      aria-labelledby="featured-group-heading"
-      className={cn("rounded-3xl bg-accent/10 p-4 sm:p-6 lg:p-8", className)}
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-accent text-accent"
-          >
-            <UsersRound className="h-6 w-6" />
-          </span>
-          <div className="min-w-0">
-            <h2 id="featured-group-heading" className="text-xl font-bold text-accent sm:text-2xl">
-              Featured group
-            </h2>
-            <p className="text-sm text-accent/80">Join a community that&apos;s making a difference</p>
-          </div>
-        </div>
-        <Link
-          href="/groups"
-          className="inline-flex items-center gap-1.5 self-start rounded-md py-1 text-sm font-semibold text-accent transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:self-auto"
-        >
-          View all groups
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
-      </div>
-
+    <FeaturedGroupFrame className={className}>
       <div className="mt-6 flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-accent/10 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
         {group.logo_url ? (
           <Image
@@ -104,6 +77,79 @@ export function FeaturedGroup({ group, className }: FeaturedGroupProps) {
           <span className="sr-only">: {group.name}</span>          <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </div>
+    </FeaturedGroupFrame>
+  );
+}
+
+/** Stand-in for `FeaturedGroup` while the group loads: the real heading and link, with a placeholder card. */
+export function FeaturedGroupSkeleton({ className }: { className?: string }) {
+  return (
+    <FeaturedGroupFrame loading className={className}>
+      <span className="sr-only" role="status">
+        Loading featured group…
+      </span>
+      <div
+        aria-hidden="true"
+        className="mt-6 flex animate-pulse flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-accent/10 sm:flex-row sm:items-center sm:gap-6 sm:p-6"
+      >
+        <div className="h-16 w-16 shrink-0 rounded-2xl bg-gray-100 sm:h-24 sm:w-24" />
+        <div className="min-w-0 flex-1">
+          <div className="h-6 w-40 rounded-full bg-gray-100" />
+          <div className="mt-3 h-6 w-2/3 rounded bg-gray-200 sm:h-7" />
+          <div className="mt-2 h-3 w-24 rounded bg-gray-100" />
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            <div className="h-3.5 w-28 rounded bg-gray-100" />
+            <div className="h-3.5 w-24 rounded bg-gray-100" />
+            <div className="h-3.5 w-32 rounded bg-gray-100" />
+          </div>
+          <div className="mt-3 h-3.5 w-full max-w-md rounded bg-gray-100" />
+        </div>
+        <div className="h-11 w-full shrink-0 rounded-full bg-gray-200 sm:w-36" />
+      </div>
+    </FeaturedGroupFrame>
+  );
+}
+
+function FeaturedGroupFrame({
+  loading,
+  className,
+  children,
+}: {
+  loading?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby="featured-group-heading"
+      aria-busy={loading || undefined}
+      className={cn("rounded-3xl bg-accent/10 p-4 sm:p-6 lg:p-8", className)}
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-accent text-accent"
+          >
+            <UsersRound className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="featured-group-heading" className="text-xl font-bold text-accent sm:text-2xl">
+              Featured group
+            </h2>
+            <p className="text-sm text-accent/80">Join a community that&apos;s making a difference</p>
+          </div>
+        </div>
+        <Link
+          href="/groups"
+          className="inline-flex items-center gap-1.5 self-start rounded-md py-1 text-sm font-semibold text-accent transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:self-auto"
+        >
+          View all groups
+          <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </div>
+
+      {children}
     </section>
   );
 }
